@@ -106,13 +106,32 @@ private:
     Vec3d   _turb_state{};
     DrydenParams _turb{};
 
-    // Minimal LCG random — replaced with a proper RNG in production
+    // Deterministic Gaussian noise generator (polar Box-Muller) driven by 64-bit LCG
     uint64_t _lcg_state{0xDEADBEEFCAFEBABEULL};
-    double _rng_next() noexcept {
+    double   _spare{0.0};
+    bool     _has_spare{false};
+
+    double _uniform() noexcept {
         _lcg_state = _lcg_state * 6364136223846793005ULL + 1442695040888963407ULL;
-        // Box-Muller single-step approximation via polar method
-        double u = static_cast<double>(_lcg_state >> 11) / (1ULL << 53);
-        return (u - 0.5) * 3.4641; // approximate N(0,1) — replace with proper impl
+        return static_cast<double>(_lcg_state >> 11) / (1ULL << 53);
+    }
+
+    // Standard Gaussian sample N(0, 1) using Marsaglia polar Box-Muller method
+    double _rng_next() noexcept {
+        if (_has_spare) {
+            _has_spare = false;
+            return _spare;
+        }
+        double u, v, s;
+        do {
+            u = 2.0 * _uniform() - 1.0;
+            v = 2.0 * _uniform() - 1.0;
+            s = u * u + v * v;
+        } while (s >= 1.0 || s == 0.0);
+        double m = std::sqrt(-2.0 * std::log(s) / s);
+        _spare = v * m;
+        _has_spare = true;
+        return u * m;
     }
 };
 
