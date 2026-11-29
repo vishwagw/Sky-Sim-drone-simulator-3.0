@@ -35,8 +35,11 @@ for frame in range(1, count + 1):
         sock.sendto(pkt, (host, port))
         data, addr = sock.recvfrom(4096)
     except (socket.timeout, ConnectionRefusedError, ConnectionResetError):
-        print(f"No sim listening on {host}:{port} — start the Godot demo with the "
-              f"ArduPilot JSON bridge enabled (SITLManager.enabled_ardupilot)")
+        if frame == 1:
+            print(f"No sim listening on {host}:{port} — start the Godot demo with the "
+                  f"ArduPilot JSON bridge enabled (SITLManager.enabled_ardupilot)")
+        else:
+            print(f"frame {frame}: TIMEOUT — the sim stopped answering on {host}:{port}")
         sys.exit(1)
     line = data.decode(errors="replace").strip()
     state = json.loads(line)
