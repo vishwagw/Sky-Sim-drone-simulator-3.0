@@ -55,7 +55,10 @@ public:
     // Must be called every physics tick; integrates internal state with dt
     // -----------------------------------------------------------------------
     struct DrydenParams {
-        double intensity{0.1};    // turbulence intensity σ (m/s)
+        // Vertical turbulence intensity σw (m/s). Below 1000 ft AGL the horizontal
+        // intensities are scaled up per MIL-F-8785C (σu = σv = σw / (0.177 + 0.000823·h)^0.4,
+        // h in ft), so horizontal gusts are stronger near the ground for the same setting.
+        double intensity{0.1};
         double scale_length{200}; // turbulence scale length L (m)
     };
 
@@ -72,16 +75,19 @@ public:
         constexpr double M_PER_FT = 0.3048;
         const double h_ft = std::max(alt_m / M_PER_FT, 10.0);
         double Lu = _turb.scale_length, Lv = Lu, Lw = Lu;
+        // Intensities (MIL-F-8785C): σw = intensity; below 1000 ft the horizontal
+        // intensities are σu = σv = σw / (0.177 + 0.000823·h)^0.4 (h in ft).
+        double sigma_u = _turb.intensity, sigma_v = sigma_u, sigma_w = sigma_u;
         if (h_ft < 1000.0) {
             Lw = h_ft * M_PER_FT;
             Lu = Lv = h_ft / std::pow(0.177 + 0.000823 * h_ft, 1.2) * M_PER_FT;
+            sigma_u = sigma_v = _turb.intensity / std::pow(0.177 + 0.000823 * h_ft, 0.4);
         }
-        const double sigma = _turb.intensity;
 
         // First-order Dryden filter: dx = -x/τ·dt + σ·√(2/τ)·n(0,1)
         // τ = L / V_ref  (use nominal 10 m/s reference)
         const double V_ref = 10.0;
-        auto step = [&](double& state, double L) -> double {
+        auto step = [&](double& state, double L, double sigma) -> double {
             double tau = L / V_ref;
             double decay = std::exp(-dt / tau);
             double noise = _rng_next() * sigma * std::sqrt(2.0 / tau) * std::sqrt(dt);
@@ -90,10 +96,10 @@ public:
         };
 
         // World frame is Y-up (include/core/frames.hpp): Y is vertical, Z is north.
-        // Vertical gusts take the short height scale Lw; north-south gusts take Lv.
-        step(_turb_state.x, Lu);
-        step(_turb_state.y, Lw);
-        step(_turb_state.z, Lv);
+        // Vertical gusts take the short height scale Lw and σw; north-south gusts take Lv.
+        step(_turb_state.x, Lu, sigma_u);
+        step(_turb_state.y, Lw, sigma_w);
+        step(_turb_state.z, Lv, sigma_v);
 
         return _wind_global + _turb_state;
     }
