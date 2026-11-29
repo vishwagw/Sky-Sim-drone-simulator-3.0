@@ -1,7 +1,6 @@
 // Battery -> thrust coupling (contribution follow-up to issue #2).
 //
-//   g++ -std=c++20 -Iinclude -Iweb/core \
-//       web/core/drone_core.cpp tests/cpp/test_battery_thrust_coupling.cpp -o /tmp/t && /tmp/t
+//   g++ -std=c++20 -Iinclude -Iweb/core web/core/drone_core.cpp tests/cpp/test_battery_thrust_coupling.cpp -o /tmp/t && /tmp/t
 //
 // Two levels of check:
 //   1. Rotor model: a sagged supply voltage droops max thrust as ~voltage^2,
@@ -80,7 +79,8 @@ int main() {
         for (int i = 0; i < 400 * 1600; ++i) {
             double alt = d.state().position.y, vy = d.telem().vertical_speed;
             thr = 0.34 + 0.5 * (TARGET - alt) - 0.10 * vy;
-            if (thr < 0) thr = 0; if (thr > 1) thr = 1;
+            if (thr < 0) thr = 0; 
+            if (thr > 1) thr = 1;
             d.set_attitude_setpoint(0, 0, 0, thr); d.step(DT);
             bool cond = (d.time() >= min_time_s) || (d.telem().battery_voltage <= drain_to_v);
             if (cond && std::fabs(alt - TARGET) < 0.25 && std::fabs(vy) < 0.2) {
