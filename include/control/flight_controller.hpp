@@ -108,7 +108,6 @@ private:
     PID   _rate_roll, _rate_pitch, _rate_yaw;
 };
 
-
 /*
 // -------------------------------------------------------------------------
 // MixerMatrix — maps [thrust, roll, pitch, yaw] demand to per-rotor RPM
