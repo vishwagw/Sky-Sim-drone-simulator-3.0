@@ -79,7 +79,7 @@ int main() {
         for (int i = 0; i < 400 * 1600; ++i) {
             double alt = d.state().position.y, vy = d.telem().vertical_speed;
             thr = 0.34 + 0.5 * (TARGET - alt) - 0.10 * vy;
-            if (thr < 0) thr = 0; 
+            if (thr < 0) thr = 0;
             if (thr > 1) thr = 1;
             d.set_attitude_setpoint(0, 0, 0, thr); d.step(DT);
             bool cond = (d.time() >= min_time_s) || (d.telem().battery_voltage <= drain_to_v);
