@@ -101,6 +101,7 @@ const actArr = new Float64Array(4);
 // ---------- Three.js scene ----------
 const canvas = document.getElementById("view");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));   // sharp on HiDPI; cap 2 for 3x phones
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0d1b2a);
 scene.fog = new THREE.Fog(0x0d1b2a, 40, 160);
@@ -199,7 +200,8 @@ function loop() {
   requestAnimationFrame(loop);
   const now = performance.now()/1000;
   if (!last) last = now;
-  acc += Math.min(now - last, 0.1); last = now;
+  const frameDt = Math.min(now - last, 0.1);   // capped like the physics step; measured before `last` is updated
+  acc += frameDt; last = now;
   while (acc >= DT) {
     if (armed || mode==="script" || mode==="python") {
       const obs = readObs();
@@ -215,7 +217,9 @@ function loop() {
   drone.rotation.set(o.euler[1], o.euler[2], o.euler[0]);
   // chase camera
   const camPos = new THREE.Vector3(o.pos[0], o.pos[1]+4, o.pos[2]+11);
-  camera.position.lerp(camPos, 0.08);
+  // frame-rate-independent smoothing; equals lerp(camPos, 0.08) at 60 Hz
+  const k = 1 - Math.pow(1 - 0.08, frameDt * 60);
+  camera.position.lerp(camPos, k);
   camera.lookAt(o.pos[0], o.pos[1]+0.5, o.pos[2]);
   // HUD
   document.getElementById("alt").textContent = api.alt(core).toFixed(2);
