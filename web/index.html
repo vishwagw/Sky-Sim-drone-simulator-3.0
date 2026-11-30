@@ -232,9 +232,18 @@ function loop() {
 }
 
 // ---------- UI ----------
-addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true;
+// Keys typed into text fields belong to the editors, not the flight controls.
+const TEXT_FIELD = "textarea, input, select, [contenteditable]";
+addEventListener("keydown", e => {
+  if (e.target.closest(TEXT_FIELD)) return;
+  keys[e.key.toLowerCase()] = true;
   if (["arrowup","arrowdown","arrowleft","arrowright"].includes(e.key.toLowerCase())) e.preventDefault(); });
+// Releasing a key always clears it, even if focus moved into a field while held.
 addEventListener("keyup",   e => { keys[e.key.toLowerCase()] = false; });
+// Don't leave keys stuck when the window loses focus or the tab is hidden (keyup never fires).
+function clearKeys() { for (const k in keys) keys[k] = false; }
+addEventListener("blur", clearKeys);
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearKeys(); });
 const $ = id => document.getElementById(id);
 
 // ---- localStorage persistence for editor content (Issue #26) ----
