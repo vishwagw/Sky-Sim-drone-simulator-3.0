@@ -34,6 +34,9 @@ for frame in range(1, count + 1):
     try:
         sock.sendto(pkt, (host, port))
         data, addr = sock.recvfrom(4096)
+    except socket.gaierror:
+        print(f"Can't resolve host '{host}' — check the address")
+        sys.exit(1)
     except (socket.timeout, ConnectionRefusedError, ConnectionResetError):
         if frame == 1:
             print(f"No sim listening on {host}:{port} — start the Godot demo with the "
