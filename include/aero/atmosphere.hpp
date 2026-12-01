@@ -106,6 +106,7 @@ public:
 
     [[nodiscard]] Vec3d wind_global() const noexcept { return _wind_global; }
 
+    const Vec3d& turb_state() const { return _turb_state; }
 private:
     double  _offset_m{0.0};
     Vec3d   _wind_global{};
