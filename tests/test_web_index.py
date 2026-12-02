@@ -20,6 +20,20 @@ def test_renderer_uses_capped_device_pixel_ratio():
     assert m.start() > renderer_at, "setPixelRatio must be called after the renderer is created"
 
 
+def test_pixel_ratio_follows_dpr_changes():
+    src = _source()
+    m = re.search(r"function\s+resize\s*\(\s*\)\s*\{(.*?)\n\}", src, re.S)
+    assert m, "function resize() is missing"
+    body = m.group(1)
+    ratio_at = body.find("renderer.setPixelRatio(")
+    assert ratio_at != -1, "resize() does not call renderer.setPixelRatio, so the ratio is only set at load"
+    assert ratio_at < body.find("renderer.setSize("), "setPixelRatio must be called in resize() before renderer.setSize"
+    assert re.search(r"matchMedia\(\s*`\(resolution:\s*\$\{devicePixelRatio\}dppx\)`\s*\)", src), \
+        "no matchMedia resolution query watches for DPR changes"
+    assert re.search(r"addEventListener\(\s*\"change\"\s*,\s*\(\)\s*=>\s*\{\s*resize\(\);\s*watchDpr\(\);\s*\}\s*,\s*\{\s*once:\s*true\s*\}\s*\)", src), \
+        "DPR change listener does not call resize() and re-arm watchDpr()"
+
+
 def test_camera_smoothing_uses_frame_time():
     src = _source()
     assert re.search(r"const\s+frameDt\s*=\s*Math\.min\(\s*now\s*-\s*last\s*,\s*0\.1\s*\)\s*;", src), \
