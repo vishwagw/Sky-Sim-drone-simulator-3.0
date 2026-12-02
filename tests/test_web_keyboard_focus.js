@@ -29,18 +29,32 @@ const documentApi = {
   addEventListener(type, fn) { listeners.document[type] = fn; },
 };
 
-const keys = new Function(
-  "addEventListener", "document",
-  keysDecl[0] + "\n" + handlerSrc + "\nreturn keys;"
-)(windowApi.addEventListener, documentApi);
+// Stub buttons record their clicks; the handler reaches them through `$`.
+const clicks = [];
+const buttons = {
+  armBtn: { click() { clicks.push("armBtn"); } },
+  resetBtn: { click() { clicks.push("resetBtn"); } },
+};
+
+const sandbox = new Function(
+  "addEventListener", "document", "$",
+  keysDecl[0] + "\nlet armed = false;\n" + handlerSrc +
+  "\nreturn { keys, setArmed: v => { armed = v; } };"
+)(windowApi.addEventListener, documentApi, id => buttons[id]);
+const keys = sandbox.keys;
 
 // `field` is the kind of text field the event originates from; the stub only
 // matches a selector that names that kind, so each branch of TEXT_FIELD is exercised.
-function makeEvent(key, { field = null } = {}) {
+// `inButton` makes closest("button") match, as when a button has keyboard focus.
+function makeEvent(key, { field = null, inButton = false, repeat = false, ctrlKey = false } = {}) {
   const ev = {
     key,
+    repeat,
+    ctrlKey,
+    metaKey: false,
+    altKey: false,
     defaultPrevented: false,
-    target: { closest: sel => (field && sel.includes(field) ? {} : null) },
+    target: { closest: sel => ((field && sel.includes(field)) || (inButton && sel === "button") ? {} : null) },
     preventDefault() { this.defaultPrevented = true; },
   };
   return ev;
@@ -93,6 +107,58 @@ for (const field of ["textarea", "input", "select", "[contenteditable]"]) {
   if (listeners.document.visibilitychange) listeners.document.visibilitychange();
   check(keys["d"] === false, "FAIL: visibilitychange (hidden) left keys.d pressed");
   documentApi.hidden = false;
+}
+
+// 6. Arm/disarm/reset shortcuts click the existing buttons (Issue #63).
+function press(key, opts) {
+  clicks.length = 0;
+  const ev = down(key, opts);
+  up(key, opts);
+  return { ev, clicked: clicks.slice() };
+}
+{
+  sandbox.setArmed(false);
+  let r = press("Enter");
+  check(JSON.stringify(r.clicked) === '["armBtn"]', `FAIL: Enter while disarmed did not click armBtn (clicked ${JSON.stringify(r.clicked)})`);
+  check(r.ev.defaultPrevented, "FAIL: Enter shortcut was not preventDefault()-ed");
+
+  sandbox.setArmed(true);
+  r = press("Enter");
+  check(r.clicked.length === 0, `FAIL: Enter while armed clicked ${JSON.stringify(r.clicked)}`);
+
+  r = press("Backspace");
+  check(JSON.stringify(r.clicked) === '["armBtn"]', `FAIL: Backspace while armed did not click armBtn (clicked ${JSON.stringify(r.clicked)})`);
+  check(r.ev.defaultPrevented, "FAIL: Backspace shortcut was not preventDefault()-ed");
+
+  sandbox.setArmed(false);
+  r = press("Backspace");
+  check(r.clicked.length === 0, `FAIL: Backspace while disarmed clicked ${JSON.stringify(r.clicked)}`);
+
+  r = press("r");
+  check(JSON.stringify(r.clicked) === '["resetBtn"]', `FAIL: r did not click resetBtn (clicked ${JSON.stringify(r.clicked)})`);
+  check(r.ev.defaultPrevented, "FAIL: r shortcut was not preventDefault()-ed");
+
+  r = press("R", { ctrlKey: true });
+  check(r.clicked.length === 0, "FAIL: Ctrl+R triggered the reset shortcut");
+
+  clicks.length = 0;
+  const rep = down("Enter", { repeat: true });
+  up("Enter", { repeat: true });
+  check(clicks.length === 0 && !rep.defaultPrevented, "FAIL: auto-repeated Enter triggered the arm shortcut");
+
+  // Focused button: Enter is left to the browser's own click (no double toggle).
+  sandbox.setArmed(false);
+  r = press("Enter", { inButton: true });
+  check(r.clicked.length === 0 && !r.ev.defaultPrevented, "FAIL: Enter on a focused button was also handled by the shortcut (double toggle)");
+
+  // Text fields keep their keys, including Enter, Backspace and r.
+  for (const field of ["textarea", "input", "select", "[contenteditable]"]) {
+    for (const key of ["Enter", "Backspace", "r"]) {
+      r = press(key, { field });
+      check(r.clicked.length === 0 && !r.ev.defaultPrevented, `FAIL: ${key} in ${field} triggered a shortcut`);
+    }
+  }
+  sandbox.setArmed(false);
 }
 
 if (failures.length) {

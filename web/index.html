@@ -45,7 +45,7 @@
     <button id="scriptBtn">JS</button>
     <button id="pyBtn">Python</button>
   </div>
-  <div class="hint">Keyboard: <b>W/S</b> throttle · <b>A/D</b> yaw · <b>arrows</b> pitch/roll</div>
+  <div class="hint">Keyboard: <b>W/S</b> throttle · <b>A/D</b> yaw · <b>arrows</b> pitch/roll · <b>Enter</b> arm · <b>Backspace</b> disarm · <b>R</b> reset</div>
   <div style="margin-top:10px">Algorithm (JS) — return <code>[roll,pitch,yaw_rate,throttle]</code>:</div>
   <textarea id="code">// obs = {pos:[x,y,z], vel:[..], euler:[roll,pitch,yaw], rates:[..], alt}
 // t = seconds. Return [roll, pitch, yaw_rate, throttle] (throttle 0..1).
@@ -236,7 +236,14 @@ function loop() {
 const TEXT_FIELD = "textarea, input, select, [contenteditable]";
 addEventListener("keydown", e => {
   if (e.target.closest(TEXT_FIELD)) return;
-  keys[e.key.toLowerCase()] = true;
+  const k = e.key.toLowerCase();
+  // Arm/disarm/reset shortcuts (Issue #63) click the existing buttons so the button handlers stay the single source of logic.
+  // A focused button already turns Enter into a click, so Enter is left to the browser there.
+  if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const btn = (k === "enter" && !armed) || (k === "backspace" && armed) ? "armBtn" : (k === "r") ? "resetBtn" : null;
+    if (btn && !(k === "enter" && e.target.closest("button"))) { e.preventDefault(); $(btn).click(); return; }
+  }
+  keys[k] = true;
   if (["arrowup","arrowdown","arrowleft","arrowright"].includes(e.key.toLowerCase())) e.preventDefault(); });
 // Releasing a key always clears it, even if focus moved into a field while held.
 addEventListener("keyup",   e => { keys[e.key.toLowerCase()] = false; });
