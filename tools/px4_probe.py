@@ -45,6 +45,9 @@ def hil_actuator_controls(t_us: int, motors) -> bytes:
 
 try:
     sock = socket.create_connection((host, port), timeout=5.0)
+except socket.gaierror:
+    print(f"Can't resolve host '{host}' — check the address")
+    sys.exit(1)
 except (ConnectionRefusedError, socket.timeout):
     print(f"No sim listening on {host}:{port} — start the Godot demo with the PX4 bridge enabled")
     sys.exit(1)

@@ -40,3 +40,15 @@ def test_probes_help_and_clean_exit_without_sim():
         assert r.returncode == 1, out
         assert "Traceback" not in out, out
         assert "No sim listening on 127.0.0.1:" + port in r.stdout, out
+
+
+def test_probes_clean_exit_on_unknown_host():
+    # .invalid is a reserved TLD: it never resolves, so this is deterministic.
+    for script in ("px4_probe.py", "ap_json_probe.py"):
+        r = _run(script, "no.such.host.invalid")
+        out = r.stdout + r.stderr
+        assert r.returncode == 1, out
+        assert "Traceback" not in out, out
+        lines = r.stdout.strip().splitlines()
+        assert len(lines) == 1, out
+        assert "Can't resolve host 'no.such.host.invalid'" in lines[0], out
