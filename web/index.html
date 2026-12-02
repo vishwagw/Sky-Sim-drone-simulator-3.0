@@ -101,7 +101,6 @@ const actArr = new Float64Array(4);
 // ---------- Three.js scene ----------
 const canvas = document.getElementById("view");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));   // sharp on HiDPI; cap 2 for 3x phones
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0d1b2a);
 scene.fog = new THREE.Fog(0x0d1b2a, 40, 160);
@@ -128,9 +127,17 @@ const drone = makeDrone(); scene.add(drone);
 
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));   // sharp on HiDPI; cap 2 for 3x phones
   renderer.setSize(w,h); camera.aspect = w/h; camera.updateProjectionMatrix();
 }
+// A DPR change (e.g. moving the window to another monitor) doesn't always fire resize,
+// so watch for it; the media query only matches the current DPR, so re-arm on each change.
+function watchDpr() {
+  matchMedia(`(resolution: ${devicePixelRatio}dppx)`)
+    .addEventListener("change", () => { resize(); watchDpr(); }, { once: true });
+}
 window.addEventListener("resize", resize); resize();
+watchDpr();
 
 // ---------- WASM binding ----------
 function bind(Module) {
