@@ -78,6 +78,8 @@ public:
     }
 
     void set_wind(double x, double y, double z) { _wind = {x, y, z}; }
+    void set_ground_height(double h) { _ground_height = h; }
+    double ground_height() const { return _ground_height; }
 
     // Toggle whether battery-voltage sag droops motor thrust (default on).
     void set_battery_thrust_coupling(bool on) { _battery_thrust_coupling = on; }
@@ -88,6 +90,7 @@ public:
     const RigidBodyState& state()   const { return _s; }
     const TelemetryLite&  telem()   const { return _t; }
     const Battery&        battery() const { return _battery; }
+    const Atmosphere& atmosphere() const { return _atm; }
     double time() const { return _time; }
 
     // out[12] = pos(3), vel(3), euler(3, Godot rpy rad), body_rates(3)
