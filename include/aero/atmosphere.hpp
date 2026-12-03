@@ -74,6 +74,7 @@ public:
         _spare      = 0.0;
         _has_spare  = false;
     }
+
     // Returns total wind vector (steady + turbulent) in world frame
     [[nodiscard]] Vec3d sample_wind(double alt_m, double dt) noexcept {
         if (_turb.intensity < 1e-9) return _wind_global;
