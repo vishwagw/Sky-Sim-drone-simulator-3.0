@@ -1,6 +1,7 @@
 #pragma once
 #include "core/math_types.hpp"
 #include <cstdint>
+
 namespace dronesim {
 
 // -------------------------------------------------------------------------
