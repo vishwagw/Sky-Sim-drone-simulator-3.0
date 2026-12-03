@@ -65,6 +65,7 @@ public:
 
     void set_turbulence(DrydenParams p) noexcept { _turb = p; }
     void set_wind_global(Vec3d w)       noexcept { _wind_global = w; }
+
     // Put the turbulence back to its just-constructed state: filter state,
     // RNG seed and the cached second Box-Muller sample.
     void reset_turbulence() noexcept {
