@@ -1,5 +1,6 @@
 #pragma once
 #include "core/math_types.hpp"
+#include <cstdint>
 
 namespace dronesim {
 
@@ -65,6 +66,15 @@ public:
     void set_turbulence(DrydenParams p) noexcept { _turb = p; }
     void set_wind_global(Vec3d w)       noexcept { _wind_global = w; }
 
+    // Put the turbulence back to its just-constructed state: filter state,
+    // RNG seed and the cached second Box-Muller sample.
+    void reset_turbulence() noexcept {
+        _turb_state = {};
+        _lcg_state  = kDefaultSeed;
+        _spare      = 0.0;
+        _has_spare  = false;
+    }
+
     // Returns total wind vector (steady + turbulent) in world frame
     [[nodiscard]] Vec3d sample_wind(double alt_m, double dt) noexcept {
         if (_turb.intensity < 1e-9) return _wind_global;
@@ -115,7 +125,8 @@ private:
     DrydenParams _turb{};
 
     // Deterministic Gaussian noise generator (polar Box-Muller) driven by 64-bit LCG
-    uint64_t _lcg_state{0xDEADBEEFCAFEBABEULL};
+    static constexpr uint64_t kDefaultSeed = 0xDEADBEEFCAFEBABEULL;
+    uint64_t _lcg_state{kDefaultSeed};
     double   _spare{0.0};
     bool     _has_spare{false};
 
