@@ -11,6 +11,7 @@ test scenarios are all welcome.
   `Signed-off-by:` line to your commits (`git commit -s`) to certify you wrote
   the change and can contribute it under the project's MIT license.
 - Keep PRs small and focused — one logical change per PR is easiest to review.
+- give the repo a star before contributing. 
 
 ## Where help is most useful
 
