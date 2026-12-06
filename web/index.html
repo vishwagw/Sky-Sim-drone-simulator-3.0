@@ -258,6 +258,9 @@ addEventListener("keyup",   e => { keys[e.key.toLowerCase()] = false; });
 function clearKeys() { for (const k in keys) keys[k] = false; }
 addEventListener("blur", clearKeys);
 document.addEventListener("visibilitychange", () => { if (document.hidden) clearKeys(); });
+// A mouse click leaves the button focused, so the next Enter would click it again instead of arming (Issue #69).
+// Dropping focus on pointerup keeps Tab focus working for keyboard users.
+document.querySelectorAll("#ctrl button").forEach(b => b.addEventListener("pointerup", () => b.blur()));
 const $ = id => document.getElementById(id);
 
 // ---- localStorage persistence for editor content (Issue #26) ----
