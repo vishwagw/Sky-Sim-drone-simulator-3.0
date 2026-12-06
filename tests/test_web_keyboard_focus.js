@@ -24,9 +24,16 @@ const listeners = { window: {}, document: {} };
 const windowApi = {
   addEventListener(type, fn) { listeners.window[type] = fn; },
 };
+// Panel buttons record their pointerup listeners and blur calls (Issue #69).
+const panelButtons = ["armBtn", "resetBtn", "kbBtn", "scriptBtn", "pyBtn"].map(id => {
+  const b = { id, blurred: 0, pointerup: null, blur() { this.blurred++; } };
+  b.addEventListener = (type, fn) => { if (type === "pointerup") b.pointerup = fn; };
+  return b;
+});
 const documentApi = {
   hidden: false,
   addEventListener(type, fn) { listeners.document[type] = fn; },
+  querySelectorAll(sel) { return sel === "#ctrl button" ? panelButtons : []; },
 };
 
 // Stub buttons record their clicks; the handler reaches them through `$`.
@@ -159,6 +166,16 @@ function press(key, opts) {
     }
   }
   sandbox.setArmed(false);
+}
+
+// 7. A mouse click on a panel button drops focus so Enter arms again (Issue #69);
+//    keyboard focus is untouched until a pointer is used.
+for (const b of panelButtons) {
+  check(typeof b.pointerup === "function", `FAIL: panel button ${b.id} has no pointerup blur handler`);
+  if (typeof b.pointerup === "function") {
+    b.pointerup({});
+    check(b.blurred === 1, `FAIL: pointerup did not blur panel button ${b.id} (blur calls ${b.blurred})`);
+  }
 }
 
 if (failures.length) {
