@@ -72,7 +72,7 @@ void DroneBody::_integrate_forces(PhysicsDirectBodyState3D* gstate) {
     // ---- Sample atmosphere --------------------------------------------------
     const double alt = static_cast<double>(gstate->get_transform().origin.y);
     const double h_agl = std::max(alt - _ground_height, 0.0);   // turbulence + ground effect
-    _atm.set_turbulence({ _turbulence_intensity, 200.0 });
+    _atm.set_turbulence({ _turbulence_intensity });  // default scale_length (MIL-F-8785C high-altitude)
     _atm.set_wind_global(_wind_world);
     const Vec3d wind_w = _atm.sample_wind(h_agl, dt);
     const AtmosphericState atm_s = _atm.at_altitude(alt);

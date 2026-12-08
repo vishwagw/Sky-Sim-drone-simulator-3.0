@@ -60,7 +60,11 @@ public:
         // intensities are scaled up per MIL-F-8785C (σu = σv = σw / (0.177 + 0.000823·h)^0.4,
         // h in ft), so horizontal gusts are stronger near the ground for the same setting.
         double intensity{0.1};
-        double scale_length{200}; // turbulence scale length L (m)
+        // High-altitude turbulence scale length L (m), used at or above 2000 ft.
+        // Default 533.4 m = 1750 ft (MIL-F-8785C). Below 1000 ft the low-altitude
+        // MIL-F-8785C formulas apply; between 1000 and 2000 ft each of Lu, Lv, Lw is
+        // linearly interpolated from 304.8 m (1000 ft) to this value.
+        double scale_length{533.4};
     };
 
     void set_turbulence(DrydenParams p) noexcept { _turb = p; }
@@ -81,10 +85,11 @@ public:
 
         // Low-altitude scale lengths (MIL-F-8785C, h < 1000 ft). The formulas use
         // feet, so h is converted to ft and back; h is height above ground, clamped to
-        // >= 10 ft. Above 1000 ft fall back to the configured scale_length (m).
+        // >= 10 ft. Between 1000 and 2000 ft the scale lengths are interpolated from the
+        // 1000 ft value (304.8 m) to scale_length; at or above 2000 ft scale_length is used.
         constexpr double M_PER_FT = 0.3048;
         const double h_ft = std::max(alt_m / M_PER_FT, 10.0);
-        double Lu = _turb.scale_length, Lv = Lu, Lw = Lu;
+        double Lu, Lv, Lw;
         // Intensities (MIL-F-8785C): σw = intensity; below 1000 ft the horizontal
         // intensities are σu = σv = σw / (0.177 + 0.000823·h)^0.4 (h in ft).
         double sigma_u = _turb.intensity, sigma_v = sigma_u, sigma_w = sigma_u;
@@ -92,6 +97,9 @@ public:
             Lw = h_ft * M_PER_FT;
             Lu = Lv = h_ft / std::pow(0.177 + 0.000823 * h_ft, 1.2) * M_PER_FT;
             sigma_u = sigma_v = _turb.intensity / std::pow(0.177 + 0.000823 * h_ft, 0.4);
+        } else {
+            const double f = std::min((h_ft - 1000.0) / 1000.0, 1.0); // 0 at 1000 ft, 1 at 2000 ft
+            Lu = Lv = Lw = 1000.0 * M_PER_FT + f * (_turb.scale_length - 1000.0 * M_PER_FT);
         }
 
         // First-order Dryden filter: dx = -x/τ·dt + σ·√(2/τ)·n(0,1)
