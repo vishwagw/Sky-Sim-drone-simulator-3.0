@@ -4,10 +4,13 @@ the Gymnasium 5-tuple, truncation at ``max_steps``, and a clean ``close()``.
 These lock the observation schema so a regression in shape, dtype, or space
 type fails loudly.
 """
+import socket
+
 import numpy as np
+import pytest
 from gymnasium import spaces
 
-from skysim import HoverTask, NavTask
+from skysim import HoverTask, NavTask, SkySimEnv
 
 
 def test_action_space_bounds(make_env):
@@ -81,3 +84,19 @@ def test_close_is_idempotent(make_env):
     env.reset(seed=0)
     env.close()
     env.close()   # must not raise
+
+
+def test_no_server_raises_helpful_connection_error():
+    # Reserve a free port, then close it so nothing is listening there.
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+
+    with pytest.raises(ConnectionError) as excinfo:
+        SkySimEnv(port=port)
+    msg = str(excinfo.value)
+    assert f"ws://127.0.0.1:{port}" in msg
+    assert "AgentServer" in msg
+    assert "python tests/mock_server.py" in msg
+    assert isinstance(excinfo.value.__cause__, OSError)
