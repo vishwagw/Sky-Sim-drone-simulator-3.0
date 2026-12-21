@@ -78,6 +78,10 @@ public:
     }
 
     void set_wind(double x, double y, double z) { _wind = {x, y, z}; }
+    // Dryden gust intensity sigma_w (m/s; 0 disables turbulence) and scale length L (m).
+    void set_turbulence(double intensity, double scale_length) {
+        _atm.set_turbulence({intensity, scale_length});
+    }
     void set_ground_height(double h) { _ground_height = h; }
     double ground_height() const { return _ground_height; }
 

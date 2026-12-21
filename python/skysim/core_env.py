@@ -36,6 +36,7 @@ def load_core(path: str | None = None) -> ctypes.CDLL:
     lib.skysim_arm.argtypes = [P, I]
     lib.skysim_set_attitude.argtypes = [P, D, D, D, D]
     lib.skysim_set_wind.argtypes = [P, D, D, D]
+    lib.skysim_set_turbulence.argtypes = [P, D, D]
     lib.skysim_step.argtypes = [P, D]
     lib.skysim_step_n.argtypes = [P, D, I]
     lib.skysim_get_obs.argtypes = [P, ctypes.POINTER(D)]
@@ -49,18 +50,26 @@ class SkySimCoreHoverEnv(gym.Env if gym else object):
     body rates (3) — Godot world frame (Y up).
     Action (4) in [-1, 1]: roll, pitch, yaw-rate, collective (around hover).
     Control runs at ``control_hz``; physics at 400 Hz.
+
+    ``turbulence`` is the Dryden vertical gust intensity sigma_w in m/s (0 = off),
+    applied on every ``reset()``.
     """
 
     metadata = {"render_modes": []}
 
+    # Dryden scale length (m) matching the core's Atmosphere default; only
+    # sigma_w is exposed to Python.
+    TURBULENCE_SCALE_LENGTH_M = 533.4
+
     def __init__(self, lib_path=None, control_hz=50, episode_s=8.0,
-                 target=(0.0, 3.0, 0.0), max_wind=2.0):
+                 target=(0.0, 3.0, 0.0), max_wind=2.0, turbulence=0.1):
         self.lib = load_core(lib_path)
         self.h = self.lib.skysim_create()
         self.n_sub = int(round(1.0 / (control_hz * PHYSICS_DT)))
         self.max_steps = int(episode_s * control_hz)
         self.target = np.asarray(target, dtype=np.float64)
         self.max_wind = max_wind
+        self.turbulence = float(turbulence)
         self._buf = (ctypes.c_double * 12)()
         if gym:
             self.observation_space = spaces.Box(-np.inf, np.inf, (12,), np.float64)
@@ -82,6 +91,7 @@ class SkySimCoreHoverEnv(gym.Env if gym else object):
         self.lib.skysim_reset(self.h, *start)
         w = r.uniform(-1, 1, 3) * np.array([1, 0.2, 1]) * self.max_wind
         self.lib.skysim_set_wind(self.h, *w)
+        self.lib.skysim_set_turbulence(self.h, self.turbulence, self.TURBULENCE_SCALE_LENGTH_M)
         self.lib.skysim_arm(self.h, 1)
         self.t = 0
         return self._obs(), {}
