@@ -97,6 +97,18 @@ def test_same_seed_repeat_gives_same_observation(fake_core):
         env.close()
 
 
+def test_use_after_close_raises_runtime_error(fake_core):
+    """reset()/step() after close() must raise, not pass a freed handle to C++."""
+    env = _make_env()
+    env.reset(seed=0)
+    env.close()
+    env.close()  # closing twice must stay safe
+    with pytest.raises(RuntimeError, match="closed"):
+        env.step(np.zeros(4))
+    with pytest.raises(RuntimeError, match="closed"):
+        env.reset(seed=0)
+
+
 @pytest.fixture(scope="session")
 def compiled_core_lib(tmp_path_factory):
     """Build libskysim_core once per session; skip if no usable C++ compiler."""

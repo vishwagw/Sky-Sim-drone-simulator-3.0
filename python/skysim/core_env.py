@@ -72,7 +72,13 @@ class SkySimCoreHoverEnv(gym.Env if gym else object):
         o[0:3] -= self.target
         return o
 
+    def _check_open(self):
+        # close() frees the C++ object; using the stale handle would segfault.
+        if getattr(self, "h", None) is None:
+            raise RuntimeError("SkySimCoreHoverEnv is closed; create a new env")
+
     def reset(self, seed=None, options=None):
+        self._check_open()
         if gym:
             super().reset(seed=seed)
             r = self.np_random
@@ -87,6 +93,7 @@ class SkySimCoreHoverEnv(gym.Env if gym else object):
         return self._obs(), {}
 
     def step(self, a):
+        self._check_open()
         a = np.clip(np.asarray(a, dtype=np.float64), -1, 1)
         self.lib.skysim_set_attitude(self.h, 0.4 * a[0], 0.4 * a[1], 1.0 * a[2], 0.344 + 0.3 * a[3])
         self.lib.skysim_step_n(self.h, PHYSICS_DT, self.n_sub)

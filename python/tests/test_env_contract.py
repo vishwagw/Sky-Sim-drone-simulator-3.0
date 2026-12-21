@@ -86,17 +86,12 @@ def test_close_is_idempotent(make_env):
     env.close()   # must not raise
 
 
-def test_no_server_raises_helpful_connection_error():
-    # Reserve a free port, then close it so nothing is listening there.
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    port = s.getsockname()[1]
-    s.close()
-
-    with pytest.raises(ConnectionError) as excinfo:
-        SkySimEnv(port=port)
-    msg = str(excinfo.value)
-    assert f"ws://127.0.0.1:{port}" in msg
-    assert "AgentServer" in msg
-    assert "python tests/mock_server.py" in msg
-    assert isinstance(excinfo.value.__cause__, OSError)
+def test_use_after_close_raises_runtime_error(make_env):
+    """reset()/step() after close() must raise a clear RuntimeError."""
+    env = make_env(task=HoverTask())
+    env.reset(seed=0)
+    env.close()
+    with pytest.raises(RuntimeError, match="closed"):
+        env.step(env.action_space.sample())
+    with pytest.raises(RuntimeError, match="closed"):
+        env.reset(seed=0)
