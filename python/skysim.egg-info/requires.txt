@@ -1,0 +1,10 @@
+numpy>=1.23
+gymnasium>=0.29
+websocket-client>=1.6
+
+[dev]
+websockets>=12
+pytest>=7
+
+[rl]
+stable-baselines3>=2.0

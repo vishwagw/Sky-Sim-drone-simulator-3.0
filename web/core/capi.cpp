@@ -15,6 +15,7 @@ KA void skysim_arm(DroneCore* d,int on)               { if(on) d->arm(); else d-
 KA void skysim_set_attitude(DroneCore* d,double r,double p,double yr,double thr){ d->set_attitude_setpoint(r,p,yr,thr); }
 KA void skysim_set_motors(DroneCore* d,double* t,int n){ d->set_motors(t,n); }
 KA void skysim_set_wind(DroneCore* d,double x,double y,double z){ d->set_wind(x,y,z); }
+KA void skysim_set_turbulence(DroneCore* d,double intensity,double scale_length){ d->set_turbulence(intensity,scale_length); }
 KA void skysim_step(DroneCore* d,double dt)           { d->step(dt); }
 // Advance n physics ticks in one call (amortises FFI cost for Python/JS clients).
 KA void skysim_step_n(DroneCore* d,double dt,int n)   { for(int i=0;i<n;++i) d->step(dt); }
