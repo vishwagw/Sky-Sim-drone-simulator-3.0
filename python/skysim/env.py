@@ -144,7 +144,12 @@ class SkySimEnv(gym.Env):
                 raise RuntimeError(f"server error: {msg.get('message')}")
 
     # -- gym API ----------------------------------------------------------
+    def _check_open(self) -> None:
+        if self._ws is None:
+            raise RuntimeError("SkySimEnv is closed; create a new env")
+
     def reset(self, *, seed=None, options=None):
+        self._check_open()
         super().reset(seed=seed)
         spawn = options.get("spawn") if options else None
         randomize = options.get("randomize") if options else None
@@ -160,6 +165,7 @@ class SkySimEnv(gym.Env):
         return self._obs(msg), self._info(msg)
 
     def step(self, action):
+        self._check_open()
         a = np.asarray(action, dtype=np.float32).reshape(-1)
         self._send({
             "type": "action", "mode": "attitude",
