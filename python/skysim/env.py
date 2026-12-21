@@ -114,7 +114,8 @@ class SkySimEnv(gym.Env):
     def _connect(self) -> None:
         try:
             self._ws = websocket.create_connection(self.url, timeout=self.connect_timeout)
-        except (ConnectionRefusedError, TimeoutError, socket.timeout, socket.gaierror) as exc:
+        except (ConnectionRefusedError, TimeoutError, socket.timeout, socket.gaierror,
+                websocket.WebSocketAddressException, websocket.WebSocketTimeoutException) as exc:
             # Keep ConnectionRefusedError as the type for refused connections so
             # existing `except ConnectionRefusedError` handlers still match.
             cls = ConnectionRefusedError if isinstance(exc, ConnectionRefusedError) else ConnectionError
