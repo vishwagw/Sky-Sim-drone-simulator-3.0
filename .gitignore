@@ -1,0 +1,29 @@
+# C++ & CMake build directories
+build/
+cmake-build-*/
+*.o
+*.obj
+
+# Godot 4 cache
+.godot/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# TeX / LaTeX paper build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
