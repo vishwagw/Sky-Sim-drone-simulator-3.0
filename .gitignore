@@ -1,29 +1,36 @@
-# C++ & CMake build directories
-build/
-cmake-build-*/
-*.o
-*.obj
-
-# Godot 4 cache
-.godot/
-
 # Python
 __pycache__/
 *.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
 .venv/
 venv/
 
-# TeX / LaTeX paper build artifacts
-*.aux
-*.log
-*.out
-*.toc
-*.fls
-*.fdb_latexmk
-*.synctex.gz
+# C++ / CMake
+cmake-build-*/
+*.o
+*.obj
+libskysim_core.so
+libskysim_core.dylib
+skysim_core.dll
 
-# OS & IDE files
-.DS_Store
-Thumbs.db
+# GDExtension binaries
+gdextension/bin/
+
+# Godot 4
+.godot/
+
+# WebAssembly build
+web/public/
+# Delete the two lines below if we decide to commit a prebuilt core
+web/skysim_core.js
+web/skysim_core.wasm
+
+# Node / editors / OS
+node_modules/
 .vscode/
 .idea/
+.DS_Store
+Thumbs.db
