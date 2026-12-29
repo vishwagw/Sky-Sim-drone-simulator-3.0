@@ -1,6 +1,10 @@
 """Train a hover policy with PPO on the in-process C++ core (no Godot, no server).
 
+    # from the repo root:
     pip install -e python[rl]
+    g++ -std=c++20 -O3 -shared -fPIC -Iinclude -Iweb/core \
+        web/core/drone_core.cpp web/core/capi.cpp -o libskysim_core.so
+    cd python && python examples/train_core_env.py --lib ../libskysim_core.so
     g++ -std=c++20 -O3 -shared -fPIC -Iinclude -Iweb/core \
         web/core/drone_core.cpp web/core/capi.cpp -o libskysim_core.so
     python examples/train_core_env.py --lib libskysim_core.so --timesteps 50000
