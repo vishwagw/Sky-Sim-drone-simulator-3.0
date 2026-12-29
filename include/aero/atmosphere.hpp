@@ -71,10 +71,12 @@ public:
     void set_wind_global(Vec3d w)       noexcept { _wind_global = w; }
 
     // Put the turbulence back to its just-constructed state: filter state,
-    // RNG seed and the cached second Box-Muller sample.
-    void reset_turbulence() noexcept {
+    // RNG seed and the cached second Box-Muller sample. The default seed keeps
+    // the original sequence; any other seed is passed through splitmix64 so that
+    // nearby seeds (1, 2, 3, ...) do not give correlated gust sequences.
+    void reset_turbulence(uint64_t seed = kDefaultSeed) noexcept {
         _turb_state = {};
-        _lcg_state  = kDefaultSeed;
+        _lcg_state  = (seed == kDefaultSeed) ? kDefaultSeed : splitmix64(seed);
         _spare      = 0.0;
         _has_spare  = false;
     }
@@ -137,6 +139,13 @@ private:
     uint64_t _lcg_state{kDefaultSeed};
     double   _spare{0.0};
     bool     _has_spare{false};
+
+    static constexpr uint64_t splitmix64(uint64_t x) noexcept {
+        x += 0x9E3779B97F4A7C15ULL;
+        x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+        x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+        return x ^ (x >> 31);
+    }
 
     double _uniform() noexcept {
         _lcg_state = _lcg_state * 6364136223846793005ULL + 1442695040888963407ULL;
