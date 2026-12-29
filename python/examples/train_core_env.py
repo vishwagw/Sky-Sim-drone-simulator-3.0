@@ -39,7 +39,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--lib", default=os.environ.get("SKYSIM_CORE_LIB"),
                     help="path to the compiled core library (default: $SKYSIM_CORE_LIB)")
-    ap.add_argument("--timesteps", type=int, default=50_000)
+    ap.add_argument("--timesteps", type=int, default=200_000)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="ppo_core_hover.zip")
     args = ap.parse_args()
