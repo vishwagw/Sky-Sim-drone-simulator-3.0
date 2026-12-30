@@ -19,6 +19,7 @@ from __future__ import annotations
 import base64
 import json
 import math
+import socket
 from typing import Any, Optional
 
 import numpy as np
@@ -68,6 +69,7 @@ class SkySimEnv(gym.Env):
         super().__init__()
         if state_mode not in STATE_DIMS:
             raise ValueError(f"state_mode must be one of {list(STATE_DIMS)}")
+        self.port = port
         self.url = f"ws://{host}:{port}"
         self.task: Task = task or HoverTask()
         self.max_steps = int(max_steps)
@@ -110,7 +112,17 @@ class SkySimEnv(gym.Env):
 
     # -- connection -------------------------------------------------------
     def _connect(self) -> None:
-        self._ws = websocket.create_connection(self.url, timeout=self.connect_timeout)
+        try:
+            self._ws = websocket.create_connection(self.url, timeout=self.connect_timeout)
+        except (ConnectionRefusedError, TimeoutError, socket.timeout, socket.gaierror,
+                websocket.WebSocketAddressException, websocket.WebSocketTimeoutException) as exc:
+            # Keep ConnectionRefusedError as the type for refused connections so
+            # existing `except ConnectionRefusedError` handlers still match.
+            cls = ConnectionRefusedError if isinstance(exc, ConnectionRefusedError) else ConnectionError
+            raise cls(
+                f"No SkySim server at {self.url} - start the Godot demo (AgentServer), "
+                f"or for offline work run: python tests/mock_server.py --port {self.port}"
+            ) from exc
         hello = self._recv_any()
         if hello.get("type") != "hello":
             raise RuntimeError(f"expected hello, got {hello!r}")
@@ -132,7 +144,12 @@ class SkySimEnv(gym.Env):
                 raise RuntimeError(f"server error: {msg.get('message')}")
 
     # -- gym API ----------------------------------------------------------
+    def _check_open(self) -> None:
+        if self._ws is None:
+            raise RuntimeError("SkySimEnv is closed; create a new env")
+
     def reset(self, *, seed=None, options=None):
+        self._check_open()
         super().reset(seed=seed)
         spawn = options.get("spawn") if options else None
         randomize = options.get("randomize") if options else None
@@ -148,6 +165,7 @@ class SkySimEnv(gym.Env):
         return self._obs(msg), self._info(msg)
 
     def step(self, action):
+        self._check_open()
         a = np.asarray(action, dtype=np.float32).reshape(-1)
         self._send({
             "type": "action", "mode": "attitude",

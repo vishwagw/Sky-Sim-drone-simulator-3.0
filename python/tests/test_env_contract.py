@@ -4,10 +4,13 @@ the Gymnasium 5-tuple, truncation at ``max_steps``, and a clean ``close()``.
 These lock the observation schema so a regression in shape, dtype, or space
 type fails loudly.
 """
+import socket
+
 import numpy as np
+import pytest
 from gymnasium import spaces
 
-from skysim import HoverTask, NavTask
+from skysim import HoverTask, NavTask, SkySimEnv
 
 
 def test_action_space_bounds(make_env):
@@ -81,3 +84,14 @@ def test_close_is_idempotent(make_env):
     env.reset(seed=0)
     env.close()
     env.close()   # must not raise
+
+
+def test_use_after_close_raises_runtime_error(make_env):
+    """reset()/step() after close() must raise a clear RuntimeError."""
+    env = make_env(task=HoverTask())
+    env.reset(seed=0)
+    env.close()
+    with pytest.raises(RuntimeError, match="closed"):
+        env.step(env.action_space.sample())
+    with pytest.raises(RuntimeError, match="closed"):
+        env.reset(seed=0)

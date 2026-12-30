@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+
+# C++ / CMake
+cmake-build-*/
+*.o
+*.obj
+libskysim_core.so
+libskysim_core.dylib
+skysim_core.dll
+
+# GDExtension binaries
+gdextension/bin/
+
+# Godot 4
+.godot/
+
+# WebAssembly build
+web/public/
+# Delete the two lines below if we decide to commit a prebuilt core
+web/skysim_core.js
+web/skysim_core.wasm
+
+# Node / editors / OS
+node_modules/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

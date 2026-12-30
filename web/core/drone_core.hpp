@@ -61,6 +61,10 @@ public:
         publish_battery();
     }
 
+    // Seed the turbulence generator (e.g. from the episode seed). Reset with the
+    // same seed to reproduce the same gust sequence.
+    void seed_turbulence(uint64_t seed) { _atm.reset_turbulence(seed); }
+
     void arm()    { _armed = true; _direct = false; if (_fc) _fc->reset(); _battery.reset(); publish_battery(); }
     void disarm() { _armed = false; }
 

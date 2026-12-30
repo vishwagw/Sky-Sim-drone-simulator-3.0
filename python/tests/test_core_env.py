@@ -47,6 +47,9 @@ class _FakeCore:
     def skysim_set_turbulence(self, handle, intensity, scale_length):
         self.turbulence = float(intensity)
 
+    def skysim_seed_turbulence(self, handle, seed):
+        self.turbulence_seed = int(seed)
+
     def skysim_step_n(self, handle, dt, n):
         self.t += 1
 
@@ -98,6 +101,18 @@ def test_same_seed_repeat_gives_same_observation(fake_core):
         np.testing.assert_array_equal(first, second)
     finally:
         env.close()
+
+
+def test_use_after_close_raises_runtime_error(fake_core):
+    """reset()/step() after close() must raise, not pass a freed handle to C++."""
+    env = _make_env()
+    env.reset(seed=0)
+    env.close()
+    env.close()  # closing twice must stay safe
+    with pytest.raises(RuntimeError, match="closed"):
+        env.step(np.zeros(4))
+    with pytest.raises(RuntimeError, match="closed"):
+        env.reset(seed=0)
 
 
 @pytest.fixture(scope="session")
@@ -161,6 +176,23 @@ def _rollout(lib_path, seed, turbulence, steps=40):
         env.close()
 
 
+def _turbulent_trajectory(lib_path, seed, steps=200):
+    """Fresh env, reset with ``seed``, then hover at zero action with no steady wind.
+
+    The body start is forced to the same point for every seed, so any difference
+    between trajectories can only come from the turbulence.
+    """
+    env = core_env.SkySimCoreHoverEnv(lib_path=str(lib_path), max_wind=0.0)
+    try:
+        env.reset(seed=seed)
+        env.lib.skysim_reset(env.h, 0.0, 2.0, 0.0)
+        env.lib.skysim_arm(env.h, 1)
+        zero = np.zeros(4)
+        return np.array([env.step(zero)[0] for _ in range(steps)])
+    finally:
+        env.close()
+
+
 def test_turbulence_zero_and_no_wind_is_seed_independent(compiled_core_lib):
     """With turbulence=0 and no wind, the seed must not change the observations."""
     lib = str(compiled_core_lib)
@@ -175,3 +207,13 @@ def test_turbulence_changes_observations(compiled_core_lib):
     assert not np.array_equal(
         _rollout(lib, seed=1, turbulence=0.0), _rollout(lib, seed=1, turbulence=0.5)
     )
+
+
+def test_turbulence_follows_gymnasium_seed(compiled_core_lib):
+    """Different episode seeds must give different gusts; the same seed must repeat."""
+    seed1 = _turbulent_trajectory(compiled_core_lib, 1)
+    seed2 = _turbulent_trajectory(compiled_core_lib, 2)
+    assert not np.array_equal(seed1, seed2), (
+        "seeds 1 and 2 produced identical turbulent trajectories"
+    )
+    np.testing.assert_array_equal(seed1, _turbulent_trajectory(compiled_core_lib, 1))

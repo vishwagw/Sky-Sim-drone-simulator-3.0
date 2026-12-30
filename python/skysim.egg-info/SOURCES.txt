@@ -20,3 +20,4 @@ tests/test_dataset_roundtrip.py
 tests/test_determinism.py
 tests/test_env_contract.py
 tests/test_tasks.py
+tests/test_train_core_env.py

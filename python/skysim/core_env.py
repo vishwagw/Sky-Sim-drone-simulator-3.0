@@ -37,6 +37,7 @@ def load_core(path: str | None = None) -> ctypes.CDLL:
     lib.skysim_set_attitude.argtypes = [P, D, D, D, D]
     lib.skysim_set_wind.argtypes = [P, D, D, D]
     lib.skysim_set_turbulence.argtypes = [P, D, D]
+    lib.skysim_seed_turbulence.argtypes = [P, ctypes.c_uint64]
     lib.skysim_step.argtypes = [P, D]
     lib.skysim_step_n.argtypes = [P, D, I]
     lib.skysim_get_obs.argtypes = [P, ctypes.POINTER(D)]
@@ -81,7 +82,13 @@ class SkySimCoreHoverEnv(gym.Env if gym else object):
         o[0:3] -= self.target
         return o
 
+    def _check_open(self):
+        # close() frees the C++ object; using the stale handle would segfault.
+        if getattr(self, "h", None) is None:
+            raise RuntimeError("SkySimCoreHoverEnv is closed; create a new env")
+
     def reset(self, seed=None, options=None):
+        self._check_open()
         if gym:
             super().reset(seed=seed)
             r = self.np_random
@@ -92,11 +99,15 @@ class SkySimCoreHoverEnv(gym.Env if gym else object):
         w = r.uniform(-1, 1, 3) * np.array([1, 0.2, 1]) * self.max_wind
         self.lib.skysim_set_wind(self.h, *w)
         self.lib.skysim_set_turbulence(self.h, self.turbulence, self.TURBULENCE_SCALE_LENGTH_M)
+        # Turbulence follows the Gymnasium seed too (drawn after start/wind so those are unchanged).
+        turb_seed = int(r.integers(2**64, dtype=np.uint64))
+        self.lib.skysim_seed_turbulence(self.h, turb_seed)
         self.lib.skysim_arm(self.h, 1)
         self.t = 0
         return self._obs(), {}
 
     def step(self, a):
+        self._check_open()
         a = np.clip(np.asarray(a, dtype=np.float64), -1, 1)
         self.lib.skysim_set_attitude(self.h, 0.4 * a[0], 0.4 * a[1], 1.0 * a[2], 0.344 + 0.3 * a[3])
         self.lib.skysim_step_n(self.h, PHYSICS_DT, self.n_sub)
