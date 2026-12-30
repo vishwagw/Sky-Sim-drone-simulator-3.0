@@ -36,6 +36,7 @@ def load_core(path: str | None = None) -> ctypes.CDLL:
     lib.skysim_arm.argtypes = [P, I]
     lib.skysim_set_attitude.argtypes = [P, D, D, D, D]
     lib.skysim_set_wind.argtypes = [P, D, D, D]
+    lib.skysim_seed_turbulence.argtypes = [P, ctypes.c_uint64]
     lib.skysim_step.argtypes = [P, D]
     lib.skysim_step_n.argtypes = [P, D, I]
     lib.skysim_get_obs.argtypes = [P, ctypes.POINTER(D)]
@@ -88,6 +89,9 @@ class SkySimCoreHoverEnv(gym.Env if gym else object):
         self.lib.skysim_reset(self.h, *start)
         w = r.uniform(-1, 1, 3) * np.array([1, 0.2, 1]) * self.max_wind
         self.lib.skysim_set_wind(self.h, *w)
+        # Turbulence follows the Gymnasium seed too (drawn after start/wind so those are unchanged).
+        turb_seed = int(r.integers(2**64, dtype=np.uint64))
+        self.lib.skysim_seed_turbulence(self.h, turb_seed)
         self.lib.skysim_arm(self.h, 1)
         self.t = 0
         return self._obs(), {}

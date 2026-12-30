@@ -44,6 +44,9 @@ class _FakeCore:
     def skysim_set_wind(self, handle, wx, wy, wz):
         self.wind = np.array([wx, wy, wz], dtype=np.float64)
 
+    def skysim_seed_turbulence(self, handle, seed):
+        self.turbulence_seed = int(seed)
+
     def skysim_step_n(self, handle, dt, n):
         self.t += 1
 
@@ -155,3 +158,30 @@ def test_check_env_against_compiled_core(compiled_core_lib):
         check_env(env, skip_render_check=True)
     finally:
         env.close()
+
+
+def _turbulent_trajectory(lib_path, seed, steps=200):
+    """Fresh env, reset with ``seed``, then hover at zero action with no steady wind.
+
+    The body start is forced to the same point for every seed, so any difference
+    between trajectories can only come from the turbulence.
+    """
+    env = core_env.SkySimCoreHoverEnv(lib_path=str(lib_path), max_wind=0.0)
+    try:
+        env.reset(seed=seed)
+        env.lib.skysim_reset(env.h, 0.0, 2.0, 0.0)
+        env.lib.skysim_arm(env.h, 1)
+        zero = np.zeros(4)
+        return np.array([env.step(zero)[0] for _ in range(steps)])
+    finally:
+        env.close()
+
+
+def test_turbulence_follows_gymnasium_seed(compiled_core_lib):
+    """Different episode seeds must give different gusts; the same seed must repeat."""
+    seed1 = _turbulent_trajectory(compiled_core_lib, 1)
+    seed2 = _turbulent_trajectory(compiled_core_lib, 2)
+    assert not np.array_equal(seed1, seed2), (
+        "seeds 1 and 2 produced identical turbulent trajectories"
+    )
+    np.testing.assert_array_equal(seed1, _turbulent_trajectory(compiled_core_lib, 1))
