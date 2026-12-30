@@ -11,6 +11,7 @@ extern "C" {
 KA DroneCore* skysim_create()                         { return new DroneCore(); }
 KA void skysim_destroy(DroneCore* d)                  { delete d; }
 KA void skysim_reset(DroneCore* d,double x,double y,double z){ d->reset(x,y,z); }
+KA void skysim_seed_turbulence(DroneCore* d,uint64_t seed){ d->seed_turbulence(seed); }
 KA void skysim_arm(DroneCore* d,int on)               { if(on) d->arm(); else d->disarm(); }
 KA void skysim_set_attitude(DroneCore* d,double r,double p,double yr,double thr){ d->set_attitude_setpoint(r,p,yr,thr); }
 KA void skysim_set_motors(DroneCore* d,double* t,int n){ d->set_motors(t,n); }
