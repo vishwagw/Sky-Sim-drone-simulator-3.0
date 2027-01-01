@@ -44,6 +44,9 @@ class _FakeCore:
     def skysim_set_wind(self, handle, wx, wy, wz):
         self.wind = np.array([wx, wy, wz], dtype=np.float64)
 
+    def skysim_set_turbulence(self, handle, intensity, scale_length):
+        self.turbulence = float(intensity)
+
     def skysim_seed_turbulence(self, handle, seed):
         self.turbulence_seed = int(seed)
 
@@ -160,6 +163,19 @@ def test_check_env_against_compiled_core(compiled_core_lib):
         env.close()
 
 
+def _rollout(lib_path, seed, turbulence, steps=40):
+    """Hover-step from a fixed start with zero actions, in a fresh core per run."""
+    env = core_env.SkySimCoreHoverEnv(lib_path=lib_path, max_wind=0.0, turbulence=turbulence)
+    try:
+        env.reset(seed=seed)
+        # Same initial state for every run, so only seeded disturbances can differ.
+        env.lib.skysim_reset(env.h, 0.0, 3.0, 0.0)
+        env.lib.skysim_arm(env.h, 1)
+        return np.array([env.step(np.zeros(4))[0] for _ in range(steps)])
+    finally:
+        env.close()
+
+
 def _turbulent_trajectory(lib_path, seed, steps=200):
     """Fresh env, reset with ``seed``, then hover at zero action with no steady wind.
 
@@ -175,6 +191,22 @@ def _turbulent_trajectory(lib_path, seed, steps=200):
         return np.array([env.step(zero)[0] for _ in range(steps)])
     finally:
         env.close()
+
+
+def test_turbulence_zero_and_no_wind_is_seed_independent(compiled_core_lib):
+    """With turbulence=0 and no wind, the seed must not change the observations."""
+    lib = str(compiled_core_lib)
+    np.testing.assert_array_equal(
+        _rollout(lib, seed=1, turbulence=0.0), _rollout(lib, seed=2, turbulence=0.0)
+    )
+
+
+def test_turbulence_changes_observations(compiled_core_lib):
+    """Turning turbulence on must change the observations relative to turbulence=0."""
+    lib = str(compiled_core_lib)
+    assert not np.array_equal(
+        _rollout(lib, seed=1, turbulence=0.0), _rollout(lib, seed=1, turbulence=0.5)
+    )
 
 
 def test_turbulence_follows_gymnasium_seed(compiled_core_lib):
